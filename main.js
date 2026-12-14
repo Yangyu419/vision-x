@@ -1,3 +1,4 @@
+import {model,filesFor} from './resources.js'
 import {themes,universe} from './universe.js'
 import {createTracker} from './tracker.js'
 const $=s=>document.querySelector(s),sky=$('#sky'),trail=$('#trail'),pen=trail.getContext('2d')
@@ -78,8 +79,9 @@ button.onclick=async()=>{
  await video.play();if(token!==generation)return
  $('aside').hidden=false;statusText.textContent='正在加载手势模型…'
  const {FilesetResolver,HandLandmarker,FaceLandmarker}=await import('./vendor/@mediapipe/tasks-vision/vision_bundle.mjs')
- const files=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/wasm')
- detector??=await HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'},runningMode:'VIDEO',numHands:2})
+ const [files,hand]=await Promise.all([filesFor(FilesetResolver),detector?null:model('hand')])
+ if(token!==generation)return
+ detector??=await HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetBuffer:hand},runningMode:'VIDEO',numHands:2})
  if(token!==generation)return
  app.ready(files,FaceLandmarker);track=createTracker();button.querySelector('b').textContent='关闭摄像头'
  }catch(e){

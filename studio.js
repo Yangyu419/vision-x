@@ -1,3 +1,4 @@
+import {model,filesFor} from './resources.js'
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 export function studio($,message){
  const canvas=$('#surface'),ctx=canvas.getContext('2d'),note=$('#note')
@@ -28,7 +29,7 @@ export function studio($,message){
  async function loadFace(){
  if(!files||face||loading||mode!==1||failed)return
  loading=true
- try{face=await Face.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'},runningMode:'VIDEO',numFaces:1})}
+ try{face=await Face.createFromOptions(files,{baseOptions:{modelAssetBuffer:await model('face')},runningMode:'VIDEO',numFaces:1})}
  catch{failed=true;message('面部模型未能加载，仍可使用手部追踪')}
  finally{loading=false}
  }
