@@ -781,3 +781,14 @@ body:has(#intro:not([hidden])) #tools {
     clip-path: inset(50%);
   }
 }
+
+dialog{width:min(500px,94vw);padding:22px;overscroll-behavior:contain}
+dialog h2{margin:6px 0 20px;font-size:21px}
+#guide-menu{display:flex;gap:3px;padding:4px;background:#07091b;border-radius:24px}
+#guide-menu button{flex:1;border:0;background:none;color:#bfbdda;padding:0;height:36px;font-size:14px}
+#guide-menu [aria-pressed=true]{background:#493b84;color:white}
+dialog dl{margin:18px 0;display:grid;grid-template-columns:auto 1fr;gap:12px 16px;line-height:1.8;font-size:14px}
+dialog dt{color:#cbbcff;font-weight:600}
+dialog dd{margin:0;color:#ebe9ff}
+dialog small{display:block;border-top:1px solid #ffffff20;padding-top:12px;letter-spacing:0;font-size:12px}
+@media(max-width:480px){dialog{padding:16px}dialog p,dialog table,dialog dl,#guide-menu button{font-size:13px}dialog dl{gap:10px}}

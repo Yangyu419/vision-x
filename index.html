@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="zh-CN">
   <meta charset="utf-8" /><meta
     name="viewport"
@@ -111,46 +111,25 @@
       <nav></nav>
     </footer>
     <div id="toast" hidden role="status"></div>
-    <dialog>
-      <button id="close" aria-label="关闭">×</button>
-      <h2>操作指南</h2>
-      <p>开启摄像头后，让手掌完整入镜。画面仅在本机处理，不录像。</p>
-      <p>视觉镜面可切换滤镜。空中绘画时捏合落笔，松开停笔，可保存 PNG。</p>
-      <table>
-        <tr>
-          <td>单掌快速左右挥动</td>
-          <td>切换主题</td>
-        </tr>
-        <tr>
-          <td>单手转动手腕</td>
-          <td>旋转星群</td>
-        </tr>
-        <tr>
-          <td>双手拉开 / 靠近</td>
-          <td>扩张 / 坍缩</td>
-        </tr>
-        <tr>
-          <td>握拳后快速张开</td>
-          <td>粒子爆炸</td>
-        </tr>
-        <tr>
-          <td>双手食指与拇指相接比心</td>
-          <td>变成爱心</td>
-        </tr>
-        <tr>
-          <td>单独伸出食指</td>
-          <td>绘制流光</td>
-        </tr>
-      </table>
-      <p>
-        触屏单指旋转，双指缩放。相机图标保存当前星图。绘画时 Ctrl / ⌘ + Z
-        撤销，加 Shift 重做。
-      </p>
-      <p>
-        鼠标拖动旋转，滚轮缩放，双击引爆。方向键切换主题，空格暂停，H
-        切换爱心，R 重置视角。
-      </p>
-    </dialog>
+    <dialog aria-labelledby="guide-title"><button id="close" aria-label="关闭指南">×</button><h2 id="guide-title">操作指南</h2>
+<div id="guide-menu" role="group" aria-label="选择指南"><button>粒子宇宙</button><button>视觉镜面</button><button>空中绘画</button></div>
+<article>
+<p>点击底部缩略图选择主题。开启摄像头后，让手掌完整入镜。</p>
+<table><tr><td>单掌快速左右挥动</td><td>切换主题</td></tr><tr><td>单手转动手腕</td><td>旋转星群</td></tr><tr><td>双手拉开 / 靠近</td><td>扩张 / 坍缩</td></tr><tr><td>握拳后快速张开</td><td>粒子爆炸</td></tr><tr><td>双手食指与拇指相接比心</td><td>变成爱心</td></tr><tr><td>单独伸出食指</td><td>绘制流光</td></tr></table>
+<p>触屏单指旋转、双指缩放。点击主题标题下的相机图标保存星图。鼠标拖动旋转，滚轮缩放，双击引爆。左右方向键切换主题，空格暂停，H 切换爱心，R 重置视角。</p></article>
+<article hidden>
+<p>点击「开启摄像头」并允许访问。正对镜头，等到出现「已追踪面部」，再举起手掌，观察网格和指尖连线随动作变化。</p>
+<dl><dt>赛博网格</dt><dd>在冷色画面上显示面部网格和手部骨骼。</dd>
+<dt>数字幽影</dt><dd>切换到反色画面，叠加紫色网格和扫描线。</dd>
+<dt>原色镜像</dt><dd>保留左右镜像，隐藏网格和骨骼。想重新看到连线，点「赛博网格」。</dd></dl>
+<p>若一直提示等待入镜，请增加正面光照，稍微后退，让整张脸和手掌都进入画面。</p></article>
+<article hidden>
+<p>开启摄像头，伸出食指移动光圈。食指和拇指捏合后移动即可画线，松开停笔。不开摄像头也能用鼠标或手指拖动画画。</p>
+<dl><dt>调节画笔</dt><dd>点击色块选颜色，拖动滑块调粗细。点击「霓虹」可开关发光效果。</dd>
+<dt>擦除与撤销</dt><dd>点「橡皮」后沿笔迹擦除，再点一次恢复画笔。按 Ctrl / ⌘ + Z 撤销，加 Shift 重做，也可点「撤销」或「重做」。</dd>
+<dt>清空与保存</dt><dd>「清空」移除整幅画，立即点「撤销」可恢复。「保存」将画作下载为 PNG 图片。</dd></dl>
+<p>刷新或关闭网页会丢失未保存的画作，请先保存。</p></article>
+<small>摄像头画面仅在本机处理，不录像。</small></dialog>
     <script type="module" src="main.js"></script>
   </body>
 </html>

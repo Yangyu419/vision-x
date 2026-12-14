@@ -96,7 +96,19 @@ function burst() {
 $('#prev').onclick = () => select(idx - 1)
 $('#next').onclick = () => select(idx + 1)
 $('#pause').onclick = () => pause()
-$('#help').onclick = () => $('dialog').showModal()
+const guideButtons=[...document.querySelectorAll('#guide-menu button')]
+const guidePages=document.querySelectorAll('dialog article')
+function showGuide(i){
+ guideButtons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+ guidePages.forEach((page,j)=>page.hidden=i!==j)
+ $('dialog').scrollTop=0
+}
+guideButtons.forEach((button,i)=>button.onclick=()=>showGuide(i))
+$('#help').setAttribute('aria-label','操作指南')
+$('#help').onclick=()=>{
+ showGuide(app.mode)
+ $('dialog').showModal()
+}
 $('#close').onclick = () => $('dialog').close()
 $('#full').hidden = !document.fullscreenEnabled
 $('#full').onclick = async () => {
