@@ -17,16 +17,52 @@ const app = studio($, message)
 const world = sky.getContext('webgl2') ? universe(sky) : null
 if (!world) message('当前设备无法显示三维粒子，可使用绘画与镜面')
 
+const motion = matchMedia('(prefers-reduced-motion: reduce)')
+let elapsed = 0,
+  dirty = true
 let idx = 0,
   heart = false,
-  paused = matchMedia('(prefers-reduced-motion: reduce)').matches
+  paused = motion.matches
 pause(paused)
 if (matchMedia('(pointer:coarse)').matches) {
-  $('.hint span').hidden = true
-  $('.hint span:last-child').hidden = false
+  $('.hint b').textContent = '单指旋转'
+  $('.hint span:nth-child(2) b').textContent = '双指缩放'
 }
 $('#start').onclick = () => $('#camera').click()
-$('#reset').onclick = () => world?.reset()
+function resetView() {
+  world?.reset()
+  dirty = true
+}
+$('#reset').onclick = resetView
+const panel = $('#settings'),
+  speed = $('#speed'),
+  light = $('#light'),
+  cycle = $('#cycle')
+function configure() {
+  panel.querySelector('output[for=speed]').textContent =
+    Number(speed.value).toFixed(1) + '×'
+  panel.querySelector('output[for=light]').textContent = light.value + '%'
+  world?.configure(+speed.value, light.value / 100)
+  dirty = true
+}
+speed.oninput = light.oninput = configure
+cycle.onchange = () => (elapsed = 0)
+$('#defaults').onclick = () => {
+  speed.value = 1
+  light.value = 100
+  cycle.checked = false
+  elapsed = 0
+  configure()
+}
+$('#tune').onclick = () => panel.showModal()
+$('#endTune').onclick = () => panel.close()
+motion.onchange = (e) => {
+  if (e.matches) {
+    pause(true)
+    cycle.checked = false
+  }
+}
+
 $('#snapshot').onclick = () => {
   world.draw(0)
   const out = document.createElement('canvas')
@@ -40,11 +76,11 @@ $('#snapshot').onclick = () => {
   link.href = out.toDataURL()
   link.click()
 }
-world?.resize(260, 180, 1)
+world?.resize(320, 208, 1)
 themes.forEach(([name], i) => {
   const b = document.createElement('button')
   b.innerHTML =
-    '<canvas width="260" height="180"></canvas><span>' + name + '</span>'
+    '<canvas width="320" height="208"></canvas><span>' + name + '</span>'
   world?.change(i)
   world?.draw(0, true)
   b.firstChild.getContext('2d').drawImage(sky, 0, 0)
@@ -52,34 +88,53 @@ themes.forEach(([name], i) => {
   $('nav').append(b)
 })
 function resize() {
+  dirty = true
   world?.resize(innerWidth, innerHeight, Math.min(1.6, devicePixelRatio))
   trail.width = innerWidth
   trail.height = innerHeight
 }
 addEventListener('resize', resize)
 resize()
-function select(i) {
+function reveal() {
+  dirty = true
+  elapsed = 0
+  if (!paused && !motion.matches)
+    $('#caption').animate(
+      [
+        { opacity: 0.2, transform: 'translateY(6px)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: 400, easing: 'ease-out' },
+    )
+}
+function select(i, animate = true) {
+  reveal()
   idx = (i + themes.length) % themes.length
   heart = false
-  world?.change(idx)
+  world?.change(idx, animate && !paused && !motion.matches)
   const [name, en, desc] = themes[idx]
   $('section h1').textContent = name
   $('#number').textContent = '0' + (idx + 1) + '   /   ' + en
   $('#desc').textContent = desc
   document
     .querySelectorAll('nav button')
-    .forEach((b, j) => b.classList.toggle('selected', idx === j))
+    .forEach((b, j) =>
+      b.setAttribute('aria-pressed', b.classList.toggle('selected', idx === j)),
+    )
 }
-select(0)
+select(0, false)
+configure()
 if (!world) {
   $('#tabs button').disabled = true
   app.switchTo(2)
 }
 function love() {
   if (heart) return select(idx)
+  reveal()
+  $('nav .selected')?.setAttribute('aria-pressed', 'false')
   $('nav .selected')?.classList.remove('selected')
   heart = true
-  world?.change(6)
+  world?.change(6, !paused && !motion.matches)
   $('section h1').textContent = '星之心'
   $('#number').textContent = '✦   LOVE'
   $('#desc').textContent = '按 H 或选择主题返回'
@@ -87,7 +142,12 @@ function love() {
 function pause(v = !paused) {
   paused = v
   $('#pause').setAttribute('aria-label', v ? '继续' : '暂停')
-  $('#pause').textContent = v ? '▶' : 'Ⅱ'
+  $('#pause').title = v ? '继续' : '暂停'
+  $('#pausePath').setAttribute(
+    'd',
+    v ? 'M6 4L20 12 6 20Z' : 'M6 5h4v14H6zm8 0h4v14h-4z',
+  )
+  dirty = true
 }
 function burst() {
   pause(false)
@@ -96,20 +156,20 @@ function burst() {
 $('#prev').onclick = () => select(idx - 1)
 $('#next').onclick = () => select(idx + 1)
 $('#pause').onclick = () => pause()
-const guideButtons=[...document.querySelectorAll('#guide-menu button')]
-const guidePages=document.querySelectorAll('dialog article')
-function showGuide(i){
- guideButtons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
- guidePages.forEach((page,j)=>page.hidden=i!==j)
- $('dialog').scrollTop=0
+const guideButtons = [...document.querySelectorAll('#guide-menu button')]
+const guidePages = document.querySelectorAll('dialog article')
+function showGuide(i) {
+  guideButtons.forEach((b, j) => b.setAttribute('aria-pressed', i === j))
+  guidePages.forEach((page, j) => (page.hidden = i !== j))
+  $('#guide').scrollTop = 0
 }
-guideButtons.forEach((button,i)=>button.onclick=()=>showGuide(i))
-$('#help').setAttribute('aria-label','操作指南')
-$('#help').onclick=()=>{
- showGuide(app.mode)
- $('dialog').showModal()
+guideButtons.forEach((button, i) => (button.onclick = () => showGuide(i)))
+$('#help').setAttribute('aria-label', '操作指南')
+$('#help').onclick = () => {
+  showGuide(app.mode)
+  $('#guide').showModal()
 }
-$('#close').onclick = () => $('dialog').close()
+$('#close').onclick = () => $('#guide').close()
 $('#full').hidden = !document.fullscreenEnabled
 $('#full').onclick = async () => {
   try {
@@ -120,7 +180,7 @@ $('#full').onclick = async () => {
   }
 }
 onkeydown = (e) => {
-  if ($('dialog').open || e.repeat || e.altKey) return
+  if ($('dialog[open]') || e.repeat || e.altKey) return
   if (e.ctrlKey || e.metaKey) {
     if (app.mode === 2 && e.code === 'KeyZ') {
       e.preventDefault()
@@ -138,7 +198,7 @@ onkeydown = (e) => {
     pause()
   }
   if (e.code === 'KeyH') love()
-  if (e.code === 'KeyR') world?.reset()
+  if (e.code === 'KeyR') resetView()
   if (e.key === 'ArrowLeft') select(idx - 1)
   if (e.key === 'ArrowRight') select(idx + 1)
 }
@@ -155,6 +215,8 @@ sky.onpointerdown = (e) => {
 sky.onpointermove = (e) => {
   const prev = points.get(e.pointerId)
   if (!prev) return
+  dirty = true
+  elapsed = 0
   const before = points.size === 2 ? span() : 0
   points.set(e.pointerId, e)
   if (points.size === 1)
@@ -168,7 +230,12 @@ sky.onlostpointercapture =
   sky.onpointercancel =
   sky.onpointerup =
     (e) => points.delete(e.pointerId)
-sky.onwheel = (e) => world?.scale(Math.exp(-e.deltaY * 0.001))
+sky.onwheel = (e) => {
+  if (e.ctrlKey) return
+  dirty = true
+  elapsed = 0
+  world?.scale(Math.exp(-e.deltaY * 0.001))
+}
 sky.ondblclick = burst
 const video = $('video'),
   button = $('#camera'),
@@ -182,6 +249,31 @@ let detector,
   lines = [],
   generation = 0,
   held = false
+const access = $('#access')
+$('#dismiss').onclick = () => access.close()
+$('#retry').onclick = () => {
+  access.close()
+  button.click()
+}
+function issue(name) {
+  const denied = name === 'NotAllowedError' || name === 'SecurityError'
+  const reason = denied
+    ? '浏览器或系统未授予摄像头权限。'
+    : name === 'NotFoundError'
+      ? '没有找到摄像头，请连接设备后重试。'
+      : name === 'NotReadableError'
+        ? '无法读取摄像头，请关闭占用相机的其他应用后重试。'
+        : '摄像头未能启动，请检查设备连接。'
+  $('#reason').textContent = reason
+  $('#steps').hidden = !denied
+  $('#toast').hidden = true
+  access.showModal()
+}
+function cameraLabel(text) {
+  button.querySelector('b').textContent = text
+  button.title = text
+  $('#start').textContent = text
+}
 function stop() {
   app.reset()
   generation++
@@ -191,14 +283,14 @@ function stop() {
   video.srcObject = null
   $('aside').hidden = true
   button.classList.remove('active')
-  button.querySelector('b').textContent = '开启摄像头'
+  cameraLabel('开启摄像头')
   held = false
   lastPoint = null
 }
 function previewOnly() {
   track = null
   statusText.textContent = '识别不可用 · 仅预览'
-  button.querySelector('b').textContent = '关闭摄像头'
+  cameraLabel('关闭摄像头')
   message('识别不可用，镜面滤镜仍可用。重开摄像头可重试')
 }
 button.onclick = async () => {
@@ -206,7 +298,7 @@ button.onclick = async () => {
     return message('请使用支持摄像头的浏览器，通过 HTTPS 或 localhost 打开')
   if (button.classList.contains('active')) return stop()
   button.classList.add('active')
-  button.querySelector('b').textContent = '取消开启'
+  cameraLabel('取消开启')
   const token = ++generation
   try {
     const source = await navigator.mediaDevices.getUserMedia({
@@ -217,17 +309,19 @@ button.onclick = async () => {
       source.getTracks().forEach((t) => t.stop())
       return
     }
+    app.leaveDemo()
     $('#intro').hidden = true
     stream = source
     video.srcObject = stream
     stream.getVideoTracks()[0].onended = stop
     await video.play()
     if (token !== generation) return
-    button.querySelector('b').textContent = '关闭摄像头'
+    cameraLabel('关闭摄像头')
     $('aside').hidden = false
     statusText.textContent = '正在加载手势模型…'
     const { FilesetResolver, HandLandmarker, FaceLandmarker } =
       await import('./vendor/@mediapipe/tasks-vision/vision_bundle.mjs')
+    if (token !== generation) return
     const [files, hand] = await Promise.all([
       filesFor(FilesetResolver),
       detector ? null : loadModel('hand'),
@@ -249,18 +343,12 @@ button.onclick = async () => {
     detector = model
     app.ready(files, FaceLandmarker)
     track = createTracker()
-    button.querySelector('b').textContent = '关闭摄像头'
+    cameraLabel('关闭摄像头')
   } catch (e) {
     if (token !== generation) return
     if (stream && !video.paused) return previewOnly()
-    message(
-      e.name === 'NotAllowedError'
-        ? '请允许摄像头权限后重试'
-        : stream
-          ? '识别模型加载失败，请重试'
-          : '未能打开摄像头，请检查连接或占用情况',
-    )
     stop()
+    issue(e.name)
   }
 }
 onpagehide = stop
@@ -302,12 +390,18 @@ function detect(now) {
     lastPoint = pt
   } else lastPoint = null
 }
+document.addEventListener('visibilitychange', () => {
+  dirty = true
+  last = performance.now()
+})
+sky.addEventListener('webglcontextrestored', () => (dirty = true))
 let last = performance.now()
 function frame(now) {
-  const dt = Math.min(0.1, (now - last) / 1000)
+  const interval = Math.max(0, (now - last) / 1000)
+  const dt = Math.min(0.18, interval)
   last = now
   if (
-    !$('dialog').open &&
+    !$('dialog[open]') &&
     stream &&
     (track || app.mode === 1) &&
     video.readyState >= 2 &&
@@ -343,7 +437,14 @@ function frame(now) {
       pen.stroke()
     }
   }
-  if (!app.mode) world?.draw(paused || $('dialog').open ? 0 : dt)
+  if (app.mode === 1 && !stream) app.preview(now)
+  if (!app.mode) {
+    const playing = !paused && !$('dialog[open]')
+    if (playing && cycle.checked && !points.size && (elapsed += interval) >= 12)
+      select(idx + 1)
+    if (playing || dirty) world?.draw(playing ? dt : 0)
+    dirty = false
+  }
   requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)

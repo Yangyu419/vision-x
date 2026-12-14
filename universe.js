@@ -1,11 +1,12 @@
+import { nebula } from './nebula.js'
 import * as T from './vendor/three/build/three.module.js'
 export const themes = [
-  ['银河星系', 'GALAXY', '穿越亿万星辰交织的旋臂'],
-  ['土星', 'SATURN', '环绕金色星环的冰晶与尘埃'],
-  ['花海', 'BLOOM', '在星光中绽放的层叠花瓣'],
+  ['银河星系', 'GALAXY', '看星尘沿着旋臂，缓缓汇入银心'],
+  ['土星', 'SATURN', '冰晶与尘埃，织成一圈金色光环'],
+  ['花海', 'BLOOM', '层层花瓣，在星光里舒展'],
   ['黑洞', 'BLACK HOLE', '光与尘埃在引力中回旋'],
-  ['双螺旋', 'DNA', '沿着生命的轨迹旋转'],
-  ['能量场', 'ENERGY', '追随跃动的等离子光弧'],
+  ['双螺旋', 'DNA', '两束微光，沿生命的轨迹交缠'],
+  ['能量场', 'ENERGY', '追随流动的等离子光弧'],
 ]
 const R = Math.random,
   pi = Math.PI,
@@ -14,7 +15,7 @@ const R = Math.random,
   C = Math.cos,
   G = () => R() + R() + R() - 1.5
 const palettes = [
-  [0xffecc4, 0xffad80, 0xe798ff, 0x957aff, 0x597dff, 0x61caff],
+  [0xfff6da, 0xffb986, 0xec96e1, 0xb29bff, 0x739cff, 0x68dbff],
   [0xfffad8, 0xfdbb72, 0xe49a60, 0xffffdf],
   [0xff5181, 0xff86cc, 0xc373ff, 0xffdcab],
   [0xfff2b9, 0xffa243, 0xff5729, 0xd52a20],
@@ -37,27 +38,30 @@ function shape(k, n) {
       h = R(),
       power = 0.74
     if (k === 0) {
-      r = 1.2 * Math.pow(u, 1.24)
-      const haze = R() < 0.24
+      r = 1.23 * Math.pow(u, 1.14)
+      const haze = R() < 0.25
       a =
-        ((i % 4) * pi) / 2 + 5.6 * Math.pow(r, 0.78) + G() * (haze ? 2.7 : 0.46)
+        ((i % 4) * pi) / 2 +
+        5.9 * Math.pow(r, 0.7) +
+        G() * (haze ? 2.7 : 0.29) +
+        0.08 * S(29 * r + (i % 4))
       x = r * C(a)
       z = r * S(a)
-      y = G() * (0.032 + 0.13 * Math.exp(-r * 6) + (haze ? 0.13 : 0))
-      h = r * 0.84 + G() * 0.32
-      power = haze ? 0.33 : 0.85
+      y = G() * (0.022 + 0.11 * Math.exp(-r * 6) + (haze ? 0.13 : 0))
+      h = r * 0.81 + G() * 0.28 + 0.09 * S(8 * a) + (i % 4 === 0 ? 0.12 : 0)
+      power = (haze ? 0.31 : 0.85) * Math.min(1, (1.24 - r) * 4.4)
     } else if (k === 1) {
       if (i % 2) {
         y = (2 * u - 1) * 0.48
         r = Math.sqrt(0.48 ** 2 - y * y)
         h = 0.32 + 0.2 * S(y * 78) + 0.1 * S(y * 200)
-        power = 0.5 + 0.4 * C(a + 1)
+        power = 0.64 + 0.36 * C(a + 1) + 0.14 * S(y * 91)
       } else {
         r = 0.61 + u * 0.56
         if (r > 0.85 && r < 0.9) r += 0.05
         y = G() * 0.012
         h = 0.45 + 0.38 * S(r * 65)
-        power = 0.42
+        power = 0.64
       }
       x = r * C(a)
       z = r * S(a)
@@ -72,27 +76,30 @@ function shape(k, n) {
       h = 0.15 + u * 0.59 + G() * 0.16
       if (u < 0.15) h = 0.92
     } else if (k === 3) {
-      r = 0.36 + 0.85 * u ** 2
+      // A thin accretion disc and two arcs wrapping around the central shadow.
+      r = 0.36 + 0.89 * u ** 1.55
       x = r * C(a)
-      y = r * S(a) * 0.26
       z = r * S(a)
+      y = z * 0.081 + G() * (0.016 + 0.018 * u)
       if (i % 3 === 0) {
-        r = 0.35 + 0.22 * u ** 3
-        x = r * C(a)
+        r = 0.352 + 0.25 * u ** 3
         y = r * S(a)
+        x = r * C(a)
         z = 0
+        if (y < 0) y *= 0.99
+      } else if (z < 0) {
+        y += Math.exp(-6 * x * x) * (0.54 + 0.04 * u)
       }
-      if (Math.hypot(x, y) < 0.345) {
-        y = 0.345 * S(a)
-        x = 0.345 * C(a)
-      }
-      y += G() * 0.018
-      h = 0.1 + u * 0.8
-      power = 0.54
+      h = 0.04 + 0.9 * u
+      power = (0.8 - 0.33 * u) * (0.92 - 0.42 * x)
     } else if (k === 4) {
       a = u * 4.6 * pi + (i % 2) * pi
       r = 0.34
-      if (i % 5 === 0) r *= R()
+      if (i % 5 === 0) {
+        a = (Math.round(u * 38) / 38) * 4.6 * pi
+        u = Math.round(u * 38) / 38
+        r *= 2 * R() - 1
+      }
       x = (u - 0.5) * 2.2
       y = r * S(a) + G() * 0.04
       z = r * C(a) + G() * 0.04
@@ -133,10 +140,12 @@ export function universe(canvas) {
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(42, 1, 0.1, 100)
   cam.position.z = 4
-  scene.background = new T.Color(0x040513)
+  const backdrop = new T.CanvasTexture(nebula())
+  backdrop.colorSpace = T.SRGBColorSpace
+  scene.background = backdrop
   const group = new T.Group()
   scene.add(group)
-  const count = matchMedia('(max-width: 760px)').matches ? 30000 : 56000
+  const count = matchMedia('(max-width: 760px)').matches ? 32000 : 68000
   function cloud(data, parent) {
     const geo = new T.BufferGeometry()
     for (const [id, key] of [
@@ -148,23 +157,67 @@ export function universe(canvas) {
         id,
         new T.Float32BufferAttribute(data[key], key === 'sizes' ? 1 : 3),
       )
+    const moving = parent === group
+    if (moving) {
+      for (const id of ['position', 'tint', 'size'])
+        geo.setAttribute('from_' + id, geo.attributes[id].clone())
+    }
     const uniforms = {
+      blend: { value: 1 },
+      exposure: { value: 1 },
       px: { value: 1 },
       burst: { value: 0 },
       time: { value: 0 },
     }
     const material = new T.ShaderMaterial({
+      defines: moving ? { CLUSTER: 1 } : {},
       uniforms,
       transparent: true,
       depthWrite: false,
       blending: T.AdditiveBlending,
-      vertexShader: `attribute vec3 tint;attribute float size;uniform float px,burst,time;varying vec3 col;
- void main(){float f=fract(sin(float(gl_VertexID)*13.17)*43758.54);
- vec3 p=position*(1.+burst*(.2+f*3.))+burst*vec3(sin(f*345.),cos(f*543.),sin(f*24.))*.33;
- vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;
- gl_PointSize=max(1.1,size*px*4./max(.5,-mv.z));col=tint*(.88+.12*sin(time*2.+f*90.));}`,
-      fragmentShader: `varying vec3 col;void main(){vec2 p=gl_PointCoord-.5;float r=length(p)*2.;if(r>1.)discard;
- gl_FragColor=vec4(col,exp(-5.*r*r)+.08*(1.-r));}`,
+      vertexShader: `
+ attribute vec3 tint;
+ attribute float size;
+ #ifdef CLUSTER
+ attribute vec3 from_position,from_tint;
+ attribute float from_size;
+ #endif
+ uniform float px,burst,time,blend,exposure;
+ varying vec3 col;
+ varying float flare;
+ void main(){
+ float f=fract(sin(float(gl_VertexID)*13.17)*43758.54);
+ vec3 p=position,light=tint;
+ float diameter=size;
+ #ifdef CLUSTER
+ float v=smoothstep(.23*f,.77+.23*f,blend);
+ p=mix(from_position,position,v);
+ float sway=4.*v*(1.-v);
+ p+=sway*(vec3(-p.y,p.x,.0)*.8+vec3(sin(f*8.),cos(f*17.),sin(f*27.))*.16);
+ light=mix(from_tint,tint,v);
+ diameter=mix(from_size,size,v);
+ p=p*(1.+burst*(.2+f*3.))+burst*vec3(sin(f*345.),cos(f*543.),sin(f*24.))*.33;
+ #endif
+ vec4 mv=modelViewMatrix*vec4(p,1.);
+ gl_Position=projectionMatrix*mv;
+ flare=step(8.,diameter);
+ #ifdef CLUSTER
+ if(gl_VertexID%9==0){diameter*=6.;light*=.048;flare=0.;}
+ #endif
+ gl_PointSize=max(1.15,(diameter+flare*9.)*px*4./max(.5,-mv.z));
+ col=light*exposure*(.85+.15*sin(time*(1.1+f)+f*90.));
+ }`,
+      fragmentShader: `
+ varying vec3 col;
+ varying float flare;
+ void main(){
+ vec2 p=abs(gl_PointCoord-.5)*2.;
+ float r=length(p);
+ if(r>1.)discard;
+ float alpha=exp(-5.*r*r)+.08*(1.-r);
+ if(flare>.5)alpha=1.8*exp(-48.*r*r)+.26*exp(-6.*r*r)+.68*exp(-40.*min(p.x,p.y))*(1.-r);
+ gl_FragColor=vec4(col,alpha);
+ }`,
     })
     const points = new T.Points(geo, material)
     parent.add(points)
@@ -172,11 +225,11 @@ export function universe(canvas) {
     return points
   }
   const stars = { pos: [], rgb: [], sizes: [] }
-  for (let i = 0; i < 5800; i++) {
+  for (let i = 0; i < 7800; i++) {
     stars.pos.push(G() * 10, G() * 6, -1 - R() * 4)
-    let l = 0.18 + R() ** 4 * 0.8
+    let l = 0.27 + R() ** 4 * 0.84
     stars.rgb.push(0.77 * l, 0.8 * l, l)
-    stars.sizes.push(1 + R() ** 6 * 4 + (i % 120 ? 0 : 7))
+    stars.sizes.push(1 + R() ** 6 * 4 + (i % 89 ? 0 : 10))
   }
   const bg = cloud(stars, scene)
   const cache = new Map()
@@ -189,6 +242,11 @@ export function universe(canvas) {
     return cache.get(i)
   }
   const particles = cloud(getShape(0), group)
+  const shadow = new T.Mesh(
+    new T.SphereGeometry(0.331, 64, 32),
+    new T.MeshBasicMaterial({ color: 0x02010b }),
+  )
+  group.add(shadow)
   const glowCanvas = document.createElement('canvas')
   glowCanvas.width = glowCanvas.height = 256
   const ctx = glowCanvas.getContext('2d'),
@@ -218,10 +276,18 @@ export function universe(canvas) {
     scene.add(s)
     return s
   }
-  glow(0x22103a, 5, -1.4, 1.4)
-  glow(0x0b214d, 5, 2, -1)
+  glow(0x0a0821, 5, -1.4, 1.4)
+  glow(0x091534, 5, 2, -1)
   const halo = glow(0x5321ab, 3),
-    core = glow(0xff9866, 1)
+    core = glow(0xffbc88, 1)
+  const uniforms = particles.material.uniforms
+  const origin = new T.Quaternion(),
+    startColor = new T.Color(),
+    target = new T.Color()
+  let originScale = 1,
+    originCore = 1,
+    progress = 1,
+    speed = 1
   let w,
     h,
     k = 0,
@@ -240,16 +306,22 @@ export function universe(canvas) {
     renderer.setSize(w, h, false)
     bg.material.uniforms.px.value = dpr
     particles.material.uniforms.px.value =
-      dpr * Math.max(0.45, Math.min(1.6, h / 630))
+      dpr * Math.max(0.42, Math.min(1.65, h / 680, w / 750))
   }
   function reset() {
+    progress = 1
     spin = rx = ry = 0
     zoom = 1
     boom = 10
   }
-  function change(i) {
+  function change(i, animate = false) {
+    origin.copy(group.quaternion)
+    originScale = zoom
+    originCore = core.material.opacity
+    startColor.copy(halo.material.color)
     reset()
     if (k === i) return
+    progress = animate ? 0 : 1
     k = i
     const data = getShape(i)
     for (const [id, key] of [
@@ -258,26 +330,49 @@ export function universe(canvas) {
       ['size', 'sizes'],
     ]) {
       let attr = particles.geometry.attributes[id]
+      if (animate) {
+        const prev = particles.geometry.attributes['from_' + id]
+        // Preserve the intermediate shape when the next scene is requested mid-flight.
+        const t = uniforms.blend.value
+        for (let j = 0; j < attr.array.length; j++)
+          prev.array[j] += t * (attr.array[j] - prev.array[j])
+        prev.needsUpdate = true
+      }
       attr.array.set(data[key])
       attr.needsUpdate = true
     }
   }
   function draw(dt, thumb = false) {
-    spin += dt * 0.108
+    progress = Math.min(1, progress + dt / 1.15)
+    const mix = progress * progress * (3 - 2 * progress)
+    uniforms.blend.value = progress
+    spin += dt * 0.108 * speed
     clock += dt
     boom += dt
-    const mobile = w <= 760 && h > w && !thumb
-    const unit = thumb ? 0.99 : Math.min(1.09, (w / h) * (mobile ? 1.18 : 0.81))
-    group.position.set(
-      thumb || mobile ? 0 : ((0.18 * w) / h) * 1.53,
-      thumb ? 0.12 : mobile ? -0.025 : 0.1,
-      0,
+    const mobile = w <= h && !thumb
+    const unit = thumb
+      ? 0.87
+      : mobile
+        ? Math.min(0.65, (1.14 * w) / h)
+        : Math.min(1.12, (0.705 * w) / h)
+    // Offset the projection instead of viewing a sphere obliquely at the frame edge.
+    cam.setViewOffset(
+      w,
+      h,
+      thumb || mobile ? 0 : -w * 0.132,
+      thumb ? h * 0.068 : mobile ? -h * 0.015 : h * 0.062,
+      w,
+      h,
     )
-    const angle = [0.49, 0.31, 0, 0, 0, 0.32, 0][k]
+    shadow.visible = k === 3
+    shadow.scale.setScalar(
+      mix * (boom < 2 ? 1 - Math.sin(Math.sqrt(boom / 2) * pi) ** 2 : 1),
+    )
+    const angle = [0.52, 0.36, 0, 0, 0, 0.32, 0][k]
     group.rotation.set(
       angle + rx,
       ry,
-      [0.32, 0.29, 0, 0.17, 0.64, 0, 0][k],
+      [0.39, 0.34, 0, 0.17, 0.64, 0, 0][k],
       'ZXY',
     )
     if (k < 2) group.rotation.y += spin
@@ -285,20 +380,28 @@ export function universe(canvas) {
     else if (k === 5) group.rotation.y += spin * 3
     else if (k === 2) group.rotation.z += spin
     else if (k === 3) group.rotation.z += 0.07 * S(spin * 2)
-    group.scale.setScalar(unit * zoom)
+    if (mix < 1) group.quaternion.slerp(origin, 1 - mix)
+    const scale = unit * (originScale * (1 - mix) + zoom * mix)
+    group.scale.setScalar(scale)
     for (const s of [halo, core]) s.position.copy(group.position)
-    halo.material.color.set(
-      [0x52289b, 0x532911, 0x661135, 0x210404, 0x113068, 0x064565, 0x64142f][k],
+    target.set(
+      [0x402782, 0x532911, 0x661135, 0x210404, 0x113068, 0x064565, 0x64142f][k],
     )
-    halo.scale.setScalar(3.6 * unit * zoom)
-    core.visible = k === 0
-    core.scale.setScalar(0.92 * unit * zoom)
+    halo.material.color.lerpColors(startColor, target, mix)
+    halo.scale.setScalar(3.6 * scale)
+    core.material.opacity = originCore * (1 - mix) + (k === 0 ? 1 : 0) * mix
+    core.scale.setScalar(1.08 * scale)
     particles.material.uniforms.burst.value =
       boom < 2 ? Math.sin(Math.sqrt(boom / 2) * pi) ** 2 : 0
     for (const p of [bg, particles]) p.material.uniforms.time.value = clock
     renderer.render(scene, cam)
   }
   return {
+    configure(rate, light) {
+      speed = rate
+      uniforms.exposure.value = light
+      halo.material.opacity = Math.min(1, light)
+    },
     reset,
     resize,
     change,

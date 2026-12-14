@@ -16,7 +16,7 @@ const { chromium } = require('playwright')
       hasTouch: true,
       reducedMotion: 'reduce',
     })
-    p.setDefaultTimeout(7000)
+    p.setDefaultTimeout(15000)
     const errors = []
     p.on('pageerror', (e) => errors.push(e.message))
     await p.route('https://**/*', (r) => r.abort())
@@ -24,6 +24,15 @@ const { chromium } = require('playwright')
     await p.goto(process.env.APP_URL || 'http://127.0.0.1:8080/')
     await p.waitForSelector('nav .selected')
     const click = (s) => p.locator(s).click()
+    await click('#tune')
+    await p.fill('#speed', '2')
+    await p.fill('#light', '60')
+    await p.check('#cycle')
+    assert.equal(await p.textContent('output[for=light]'), '60%')
+    await click('#defaults')
+    assert.equal(await p.inputValue('#speed'), '1')
+    assert(!(await p.isChecked('#cycle')))
+    await p.keyboard.press('Escape')
     await click('#next')
     assert.equal(await p.textContent('section h1'), '土星')
     await p.keyboard.press('h')
@@ -41,6 +50,8 @@ const { chromium } = require('playwright')
       [375, 750],
       [667, 375],
       [844, 390],
+      [800, 600],
+      [810, 1080],
       [1024, 768],
       [1280, 760],
     ]) {
@@ -98,13 +109,47 @@ const { chromium } = require('playwright')
     await p.keyboard.press('Control+z')
     assert(await painted())
     await download('#save')
+    await click('#clear')
+    await click('#radial')
+    await p.mouse.move(640, 380)
+    await p.mouse.down()
+    await p.mouse.move(740, 380)
+    await p.mouse.up()
+    const copies = () =>
+      p.evaluate(() => {
+        const ctx = document.querySelector('#surface').getContext('2d')
+        return Array.from(
+          { length: 6 },
+          (_, i) =>
+            ctx.getImageData(
+              640 + 60 * Math.cos((i * Math.PI) / 3),
+              380 + 60 * Math.sin((i * Math.PI) / 3),
+              1,
+              1,
+            ).data[3] > 0,
+        ).filter(Boolean).length
+      })
+    assert.equal(await copies(), 6)
+    await click('#undo')
+    assert.equal(await copies(), 0)
+    await click('#redo')
+    assert.equal(await copies(), 6)
     console.log('Drawing passed')
     await click('#tabs button:nth-child(2)')
+    await click('#demo')
+    await click('#arClear')
+    for (const effect of await p.locator('[data-fx]').all())
+      await effect.click()
+    await p.waitForTimeout(180)
+    assert.equal(await p.locator('[data-fx].on').count(), 9)
+    assert(await p.evaluate(() => !document.querySelector('video').srcObject))
+    await click('#exitDemo')
+    console.log('Nine-effect preview passed')
     await click('#start')
     await p.waitForFunction(() =>
       document.querySelector('#note').textContent.includes('仅预览'),
     )
-    await click('#mirror button:last-child')
+    await click('#mirror .bar:first-of-type button:last-child')
     await click('#camera')
     assert(await p.isVisible('#intro'))
     await p.evaluate(() => {
@@ -113,10 +158,29 @@ const { chromium } = require('playwright')
       }
     })
     await click('#start')
-    await p.waitForFunction(() =>
-      document.querySelector('#toast').textContent.includes('权限'),
+    await p.waitForFunction(
+      () =>
+        document.querySelector('#access').open &&
+        document.querySelector('#reason').textContent.includes('权限'),
     )
     assert(await p.isVisible('#intro'))
+    await click('#dismiss')
+    await click('#tabs button:first-child')
+    await p.emulateMedia({ reducedMotion: 'no-preference' })
+    await click('#pause')
+    await p.keyboard.press('ArrowRight')
+    await p.keyboard.press('ArrowRight')
+    await p.keyboard.press('ArrowRight')
+    assert.equal(await p.textContent('section h1'), '黑洞')
+    await p.waitForTimeout(1600)
+    await click('#pause')
+    const frame = () => p.locator('#sky').screenshot()
+    const frozen = await frame()
+    await p.waitForTimeout(250)
+    assert(frozen.equals(await frame()))
+    await click('#pause')
+    await p.waitForTimeout(300)
+    assert(!frozen.equals(await frame()))
     assert.deepEqual(errors, [])
     console.log('Camera fallback and permission passed')
   } finally {
