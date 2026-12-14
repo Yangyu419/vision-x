@@ -1,33 +1,92 @@
-import {drawAR} from './ar.js'
+import { portrait } from './portrait.js'
+import { drawAR } from './ar.js'
 import { model } from './resources.js'
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 export function studio($, message) {
+  const color = $('#paint input[type=color]'),
+    width = $('#paint input[type=range]')
   const canvas = $('#surface'),
     ctx = canvas.getContext('2d'),
     note = $('#note')
   const tabs = [...$('#tabs').children],
     filters = [...$('#mirror .bar').children]
- const effects=new Set(),buttons=[...$('#ar').querySelectorAll('[data-fx]')]
- function syncEffects(){
-  for(const btn of buttons)btn.setAttribute('aria-pressed',btn.classList.toggle('on',effects.has(btn.dataset.fx)))
-  $('#arClear').disabled=!effects.size
- }
- for(const btn of buttons)btn.onclick=()=>{
-  const key=btn.dataset.fx
-  if(effects.has(key))effects.delete(key)
-  else {
-   effects.add(key)
-   const tip={fire:'张开嘴，开口越大星焰越长',bolt:'让双手食指同时入镜，拉开双手',orbit:'移动食指，带动微型黑洞',crown:'正对镜头，轻轻转动头部'}
-   if(tip[key])message(tip[key])
+  let demo = false,
+    lastPreview = -Infinity
+  const introEffects = new Set(['crown', 'visor'])
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  function leaveDemo() {
+    demo = false
+    $('#exitDemo').hidden = true
+    lastPreview = -Infinity
+  }
+  function preview(now) {
+    if (
+      now - lastPreview < 50 ||
+      (reduced.matches && Number.isFinite(lastPreview))
+    )
+      return
+    lastPreview = now
+    portrait(
+      ctx,
+      demo ? effects : introEffects,
+      demo ? filter : 0,
+      demo,
+      reduced.matches ? 0 : now,
+    )
+  }
+  $('#demo').onclick = () => {
+    if ($('video').srcObject) return
+    demo = true
+    $('#exitDemo').hidden = false
+    $('#intro').hidden = true
+    note.textContent = '虚拟人像预览 · 可叠加特效'
+    if (!effects.size) {
+      effects.add('crown')
+      effects.add('orbit')
+    }
+    syncEffects()
+  }
+  $('#exitDemo').onclick = () => {
+    leaveDemo()
+    $('#intro').hidden = false
+  }
+  const effects = new Set(),
+    buttons = [...$('#ar').querySelectorAll('[data-fx]')]
+  function syncEffects() {
+    lastPreview = -Infinity
+    for (const btn of buttons)
+      btn.setAttribute(
+        'aria-pressed',
+        btn.classList.toggle('on', effects.has(btn.dataset.fx)),
+      )
+    $('#arClear').disabled = !effects.size
+  }
+  for (const btn of buttons)
+    btn.onclick = () => {
+      const key = btn.dataset.fx
+      if (effects.has(key)) effects.delete(key)
+      else {
+        effects.add(key)
+        const tip = {
+          fire: '张开嘴，开口越大星焰越长',
+          bolt: '让双手食指同时入镜，拉开双手',
+          orbit: '移动食指，带动微型黑洞',
+          crown: '正对镜头，轻轻转动头部',
+        }
+        if (!demo && tip[key]) message(tip[key])
+      }
+      syncEffects()
+    }
+  $('#arClear').onclick = () => {
+    effects.clear()
+    syncEffects()
   }
   syncEffects()
- }
- $('#arClear').onclick=()=>{effects.clear();syncEffects()}
- syncEffects()
   const strokes = [],
     history = [],
     future = []
   function sync() {
+    $('#drawingHint').hidden = !!strokes.length
     $('#undo').disabled = !history.length
     $('#redo').disabled = !future.length
     $('#save').disabled = $('#clear').disabled = !strokes.length
@@ -45,6 +104,7 @@ export function studio($, message) {
   sync()
   let mode = 0,
     filter = 0,
+    radial = false,
     erase = false,
     neon = true,
     stroke,
@@ -58,10 +118,37 @@ export function studio($, message) {
     lastFace = 0,
     swipes = [],
     cooldown = 0
+  const swatches = [
+    '#54ebff',
+    '#a68aff',
+    '#ff70b4',
+    '#ffca71',
+    '#80ffc3',
+    '#ffffff',
+  ]
+  for (const value of swatches) {
+    const b = document.createElement('button')
+    b.style.background = value
+    b.dataset.color = value
+    b.setAttribute('aria-label', '选择颜色 ' + value)
+    b.onclick = () => {
+      color.value = value
+      color.oninput()
+    }
+    $('#palette').insertBefore(b, color)
+  }
+  color.oninput = () => {
+    for (const b of $('#palette').querySelectorAll('button'))
+      b.setAttribute('aria-pressed', b.dataset.color === color.value)
+    if (erase) $('#erase').click()
+  }
+  width.oninput = () => ($('#paint output').textContent = width.value + ' px')
+  color.oninput()
   function blank() {
     ctx.clearRect(0, 0, canvas.width, canvas.height)
   }
   function fit() {
+    lastPreview = -Infinity
     canvas.width = innerWidth
     canvas.height = innerHeight
     if (mode === 2) replay()
@@ -69,7 +156,9 @@ export function studio($, message) {
   addEventListener('resize', fit)
   fit()
   function switchTo(i) {
-    mesh=[];lastFace=-Infinity
+    leaveDemo()
+    mesh = []
+    lastFace = -Infinity
     $('#intro').hidden = i !== 1 || !!$('video').srcObject
     mode = i
     stroke = null
@@ -80,6 +169,7 @@ export function studio($, message) {
       b.setAttribute('aria-pressed', b.classList.toggle('on', j === i)),
     )
     document.body.classList.toggle('mirror', i === 1)
+    document.body.classList.toggle('painting', i === 2)
     for (const s of ['section', 'footer', '#sky', '#trail']) $(s).hidden = !!i
     canvas.hidden = $('#tools').hidden = !i
     $('#mirror').hidden = i !== 1
@@ -91,8 +181,11 @@ export function studio($, message) {
   filters.forEach(
     (b, i) =>
       (b.onclick = () => {
+        lastPreview = -Infinity
         filter = i
-        filters.forEach((v, j) => v.classList.toggle('on', i === j))
+        filters.forEach((v, j) =>
+          v.setAttribute('aria-pressed', v.classList.toggle('on', i === j)),
+        )
       }),
   )
   async function loadFace() {
@@ -132,7 +225,17 @@ export function studio($, message) {
     ][filter]
     ctx.drawImage(video, x, y, a, b)
     ctx.restore()
-     if(face&&t-lastFace>(effects.has("fire")||effects.has("crown")||effects.has("visor")||effects.has("ears")||effects.has("halo")?45:88)){
+    if (
+      face &&
+      t - lastFace >
+        (effects.has('fire') ||
+        effects.has('crown') ||
+        effects.has('visor') ||
+        effects.has('ears') ||
+        effects.has('halo')
+          ? 45
+          : 88)
+    ) {
       try {
         mesh = face.detectForVideo(video, t).faceLandmarks[0] || []
       } catch {
@@ -191,7 +294,7 @@ export function studio($, message) {
         for (let i = 0; i < h; i += 5) ctx.fillRect(0, i, w, 2)
       }
     }
-    drawAR(ctx,effects,mesh,hands,xy,t)
+    drawAR(ctx, effects, mesh, hands, xy, t)
     note.textContent = !files
       ? $('#status').textContent
       : (loading
@@ -204,7 +307,10 @@ export function studio($, message) {
         '　·　手掌 ' +
         hands.length
   }
-  function line(s, a, b) {
+  function segment(s, i) {
+    const b = s.pts[i],
+      a = s.pts[i - 1] || b,
+      prev = s.pts[i - 2] || a
     ctx.save()
     ctx.globalCompositeOperation = s.erase ? 'destination-out' : 'source-over'
     ctx.lineWidth = s.width
@@ -214,33 +320,54 @@ export function studio($, message) {
       ctx.shadowColor = s.color
       ctx.shadowBlur = 15
     }
-    ctx.beginPath()
-    ctx.moveTo(a[0] * innerWidth, a[1] * innerHeight)
-    ctx.lineTo(b[0] * innerWidth + 0.01, b[1] * innerHeight)
-    ctx.stroke()
+    if (s.radial) ctx.translate(innerWidth / 2, innerHeight / 2)
+    for (let copy = 0; copy < (s.radial ? 6 : 1); copy++) {
+      if (s.radial) {
+        ctx.save()
+        ctx.rotate((copy * Math.PI) / 3)
+        ctx.translate(-innerWidth / 2, -innerHeight / 2)
+      }
+      ctx.beginPath()
+      ctx.moveTo(
+        (prev[0] + a[0]) * 0.5 * innerWidth,
+        (prev[1] + a[1]) * 0.5 * innerHeight,
+      )
+      ctx.quadraticCurveTo(
+        a[0] * innerWidth,
+        a[1] * innerHeight,
+        (a[0] + b[0]) * 0.5 * innerWidth + 0.01,
+        (a[1] + b[1]) * 0.5 * innerHeight,
+      )
+      ctx.stroke()
+      if (s.radial) ctx.restore()
+    }
     ctx.restore()
   }
   function replay() {
     blank()
-    for (const s of strokes)
-      s.pts.forEach((p, i) => line(s, s.pts[i - 1] || p, p))
+    for (const s of strokes) s.pts.forEach((_, i) => segment(s, i))
   }
   function mark(p) {
     if (!stroke) {
       stroke = {
+        radial,
         erase,
         neon,
-        width: +$('input[type=range]').value,
+        width: +$('#paint input[type=range]').value,
         color: $('input[type=color]').value,
         pts: [],
       }
       record({ stroke })
     }
-    line(stroke, stroke.pts.at(-1) || p, p)
     stroke.pts.push(p)
+    segment(stroke, stroke.pts.length - 1)
+  }
+  function finish() {
+    if (stroke && stroke.pts.length > 1) mark(stroke.pts.at(-1))
+    stroke = null
   }
   canvas.onpointerdown = (e) => {
-    if (mode !== 2 || pointer !== null) return
+    if (mode !== 2 || pointer !== null || e.button !== 0) return
     pointer = e.pointerId
     stroke = null
     canvas.setPointerCapture(pointer)
@@ -250,12 +377,39 @@ export function studio($, message) {
     if (pointer === e.pointerId)
       mark([e.clientX / innerWidth, e.clientY / innerHeight])
   }
-  canvas.onlostpointercapture = () => {
-    pointer = null
-    stroke = null
+  canvas.onpointerup =
+    canvas.onlostpointercapture =
+    canvas.onpointercancel =
+      (e) => {
+        if (pointer !== e.pointerId) return
+        pointer = null
+        finish()
+      }
+  function brushState() {
+    for (const [id, on] of [
+      ['#erase', erase],
+      ['#glow', neon],
+      ['#radial', radial],
+    ]) {
+      $(id).classList.toggle('on', on)
+      $(id).setAttribute('aria-pressed', on)
+    }
+    $('#glow').disabled = erase
   }
-  $('#erase').onclick = () => (erase = $('#erase').classList.toggle('on'))
-  $('#glow').onclick = () => (neon = $('#glow').classList.toggle('on'))
+  $('#radial').onclick = () => {
+    radial = !radial
+    brushState()
+    message(radial ? '六重对称 · 从画布中心向外画一笔' : '已恢复自由绘画')
+  }
+  $('#erase').onclick = () => {
+    erase = !erase
+    brushState()
+  }
+  $('#glow').onclick = () => {
+    neon = !neon
+    brushState()
+  }
+  brushState()
   $('#undo').onclick = () => {
     stroke = null
     const action = history.pop()
@@ -294,6 +448,8 @@ export function studio($, message) {
   switchTo(0)
   return {
     switchTo,
+    preview,
+    leaveDemo,
     get mode() {
       return mode
     },
@@ -304,6 +460,7 @@ export function studio($, message) {
       loadFace()
     },
     reset() {
+      leaveDemo()
       $('#intro').hidden = mode !== 1
       mesh = []
       files = null
@@ -317,7 +474,7 @@ export function studio($, message) {
       if (pointer !== null) return
       const h = hands[0]
       if (!h) {
-        stroke = null
+        finish()
         return
       }
       const p = [1 - h[8].x, h[8].y]
@@ -328,9 +485,13 @@ export function studio($, message) {
         cursor.style.top = p[1] * 100 + '%'
         cursor.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250 })
       }
-      if (distance(h[4], h[8]) < distance(h[0], h[9]) * (stroke ? 0.51 : 0.32))
-        mark(p)
-      else stroke = null
+      if (
+        distance(h[4], h[8]) <
+        distance(h[0], h[9]) * (stroke ? 0.51 : 0.32)
+      ) {
+        const last = stroke?.pts.at(-1)
+        mark(last ? p.map((v, i) => 0.6 * v + 0.4 * last[i]) : p)
+      } else finish()
     },
     swipe(hands, t) {
       const h = hands[0]
