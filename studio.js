@@ -1,3 +1,4 @@
+import {drawAR} from './ar.js'
 import { model } from './resources.js'
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 export function studio($, message) {
@@ -6,6 +7,23 @@ export function studio($, message) {
     note = $('#note')
   const tabs = [...$('#tabs').children],
     filters = [...$('#mirror .bar').children]
+ const effects=new Set(),buttons=[...$('#ar').querySelectorAll('[data-fx]')]
+ function syncEffects(){
+  for(const btn of buttons)btn.setAttribute('aria-pressed',btn.classList.toggle('on',effects.has(btn.dataset.fx)))
+  $('#arClear').disabled=!effects.size
+ }
+ for(const btn of buttons)btn.onclick=()=>{
+  const key=btn.dataset.fx
+  if(effects.has(key))effects.delete(key)
+  else {
+   effects.add(key)
+   const tip={fire:'张开嘴，开口越大星焰越长',bolt:'让双手食指同时入镜，拉开双手',orbit:'移动食指，带动微型黑洞',crown:'正对镜头，轻轻转动头部'}
+   if(tip[key])message(tip[key])
+  }
+  syncEffects()
+ }
+ $('#arClear').onclick=()=>{effects.clear();syncEffects()}
+ syncEffects()
   const strokes = [],
     history = [],
     future = []
@@ -51,6 +69,7 @@ export function studio($, message) {
   addEventListener('resize', fit)
   fit()
   function switchTo(i) {
+    mesh=[];lastFace=-Infinity
     $('#intro').hidden = i !== 1 || !!$('video').srcObject
     mode = i
     stroke = null
@@ -113,7 +132,7 @@ export function studio($, message) {
     ][filter]
     ctx.drawImage(video, x, y, a, b)
     ctx.restore()
-    if (face && t - lastFace > 88) {
+     if(face&&t-lastFace>(effects.has("fire")||effects.has("crown")||effects.has("visor")||effects.has("ears")||effects.has("halo")?45:88)){
       try {
         mesh = face.detectForVideo(video, t).faceLandmarks[0] || []
       } catch {
@@ -172,6 +191,7 @@ export function studio($, message) {
         for (let i = 0; i < h; i += 5) ctx.fillRect(0, i, w, 2)
       }
     }
+    drawAR(ctx,effects,mesh,hands,xy,t)
     note.textContent = !files
       ? $('#status').textContent
       : (loading

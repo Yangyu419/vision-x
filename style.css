@@ -792,3 +792,15 @@ dialog dt{color:#cbbcff;font-weight:600}
 dialog dd{margin:0;color:#ebe9ff}
 dialog small{display:block;border-top:1px solid #ffffff20;padding-top:12px;letter-spacing:0;font-size:12px}
 @media(max-width:480px){dialog{padding:16px}dialog p,dialog table,dialog dl,#guide-menu button{font-size:13px}dialog dl{gap:10px}}
+
+#ar{margin-top:6px}
+#ar strong{font:700 12px Arial;letter-spacing:1px;color:#8deaff;margin:0 8px}
+#ar button.on{background:#164559;color:#aafffc;box-shadow:inset 0 0 0 1px #6fffee77}
+#arClear:disabled{opacity:.48;cursor:default}
+@media(max-width:560px){#ar{gap:1px;padding:4px}#ar strong{margin:0 4px}#ar button{min-width:0;padding:0 5px;height:32px}}
+@media(max-height:500px){#mirror #note{display:none}#mirror button{height:26px}}
+
+#mirror #ar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:min(560px,96vw);border-radius:20px}
+#mirror #ar button{padding:0 2px;min-width:0;white-space:nowrap}
+#mirror #ar [data-fx="fire"],#mirror #ar [data-fx="crown"],#mirror #ar [data-fx="orbit"],#mirror #ar [data-fx="bolt"]{color:#97ebff}
+@media(max-width:360px){#mirror #ar button{font-size:11px}}
