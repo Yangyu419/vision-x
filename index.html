@@ -1,22 +1,156 @@
-﻿<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vision X · 视觉交互空间</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
-<body>
-<canvas id="sky"></canvas><canvas id="trail"></canvas>
-<canvas id="surface" hidden></canvas><div id="cursor"></div><header><div class="brand"><svg viewBox="0 0 48 48"><g transform="rotate(-32 24 24)"><ellipse cx="24" cy="24" rx="24" ry="8"/><circle cx="24" cy="24" r="15"/><circle cx="43" cy="19" r="3" fill="white"/></g><path fill="white" d="M24 15Q25 23 33 24Q25 25 24 33Q23 25 15 24Q23 23 24 15"/></svg>VISION <em>X</em></div>
-<div id="tabs"><button class="on">粒子宇宙</button><button>视觉镜面</button><button>空中绘画</button></div>
-<button id="help"><svg><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2l-2 2v1m0 3h.01"/></svg><span>操作指南</span></button>
-<button id="full" aria-label="切换全屏" title="切换全屏"><svg><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
-<button id="camera"><svg><rect x="2" y="6" width="13" height="12" rx="3"/><path d="M15 10l7-4v12l-7-4"/></svg><b>开启摄像头</b></button></header>
-<section><small id="number"></small><h1></h1><p id="desc"></p>
-<div class="row"><button id="prev" title="上一场景">‹</button><button id="pause" title="暂停或继续">Ⅱ</button><button id="next" title="下一场景">›</button></div></section>
-<aside hidden><video muted playsinline></video><div id="status"></div></aside>
-<div id="tools" hidden>
-<div id="mirror"><p id="note">开启摄像头，查看实时面部网格和手部骨骼</p><div class="bar"><button class="on">赛博网格</button><button>数字幽影</button><button>原色镜像</button></div></div>
-<div id="paint"><p>捏合食指和拇指落笔，松开停笔 · 也可直接拖动绘制</p><div class="bar"><input type="color" value="#54ebff" aria-label="画笔颜色"><input type="range" min="1" max="36" value="6" aria-label="粗细"><button id="glow" class="on">霓虹</button><button id="erase">橡皮</button><button id="undo">撤销</button><button id="clear">清空</button><button id="save">保存</button></div></div></div>
-<footer><div class="hint">拖动旋转　 ·　 滚轮缩放　 ·　 双击引爆</div><nav></nav></footer>
-<div id="toast" hidden role="status"></div>
-<dialog><button id="close" aria-label="关闭">×</button><h2>操作指南</h2>
-<p>开启摄像头后，让手掌完整入镜。画面仅在本机处理，不录像。</p>
-<p>视觉镜面可切换滤镜。空中绘画时捏合落笔，松开停笔，可保存 PNG。</p><table><tr><td>单掌快速左右挥动</td><td>切换主题</td></tr><tr><td>单手转动手腕</td><td>旋转星群</td></tr><tr><td>双手拉开 / 靠近</td><td>扩张 / 坍缩</td></tr><tr><td>握拳后快速张开</td><td>粒子爆炸</td></tr><tr><td>双手食指与拇指相接比心</td><td>变成爱心</td></tr><tr><td>单独伸出食指</td><td>绘制流光</td></tr></table>
-<p>鼠标拖动旋转，滚轮缩放，双击引爆。方向键切换主题，空格暂停，H 切换爱心，R 重置视角。</p></dialog>
-<script type="module" src="main.js"></script></body></html>
-
+﻿<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><meta name="theme-color" content="#040513" /><meta
+    name="description"
+    content="用鼠标、触控或手势探索三维星系，体验实时视觉镜面，在空中绘制霓虹线条。"
+  /><title>Vision X · 视觉交互空间</title
+  ><link rel="icon" href="data:," /><link rel="stylesheet" href="style.css" />
+  <body>
+    <canvas id="sky"></canvas><canvas id="trail"></canvas>
+    <canvas id="surface" hidden></canvas>
+    <div id="cursor"></div>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 48 48">
+          <g transform="rotate(-32 24 24)">
+            <ellipse cx="24" cy="24" rx="24" ry="8" />
+            <circle cx="24" cy="24" r="15" />
+            <circle cx="43" cy="19" r="3" fill="white" />
+          </g>
+          <path
+            fill="white"
+            d="M24 15Q25 23 33 24Q25 25 24 33Q23 25 15 24Q23 23 24 15"
+          /></svg
+        >VISION <em>X</em>
+      </div>
+      <div id="tabs">
+        <button class="on">粒子宇宙</button><button>视觉镜面</button
+        ><button>空中绘画</button>
+      </div>
+      <button id="help" aria-label="操作指南">
+        <svg>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M9 9a3 3 0 1 1 5 2l-2 2v1m0 3h.01" /></svg
+        ><span>操作指南</span>
+      </button>
+      <button id="full" aria-label="切换全屏" title="切换全屏">
+        <svg><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" /></svg>
+      </button>
+      <button id="camera">
+        <svg>
+          <rect x="2" y="6" width="13" height="12" rx="3" />
+          <path d="M15 10l7-4v12l-7-4" /></svg
+        ><b>开启摄像头</b>
+      </button>
+    </header>
+    <section>
+      <small id="number"></small>
+      <h1></h1>
+      <p id="desc"></p>
+      <div class="row">
+        <button id="prev" title="上一场景">‹</button
+        ><button id="pause" title="暂停或继续">Ⅱ</button
+        ><button id="next" title="下一场景">›</button>
+        <button id="reset" title="重置视角" aria-label="重置视角">
+          <svg><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" /></svg>
+        </button>
+        <button id="snapshot" title="保存星图" aria-label="保存星图">
+          <svg>
+            <path d="M3 8h4l2-3h6l2 3h4v12H3Z" />
+            <circle cx="12" cy="13" r="3.5" />
+          </svg>
+        </button>
+      </div>
+    </section>
+    <div id="intro" hidden>
+      <svg viewBox="0 0 64 64">
+        <path
+          d="M7 22V9h14m22 0h14v13M7 42v13h14m22 0h14V42M22 25v4m20-4v4M23 39q9 10 18 0"
+        />
+      </svg>
+      <h1>视觉镜面</h1>
+      <p>开启摄像头，让面部网格和指尖随你移动。<br />画面仅在本机处理。</p>
+      <button id="start">开启摄像头</button>
+    </div>
+    <aside hidden>
+      <video muted playsinline></video>
+      <div id="status"></div>
+    </aside>
+    <div id="tools" hidden>
+      <div id="mirror">
+        <p id="note">开启摄像头，查看实时面部网格和手部骨骼</p>
+        <div class="bar">
+          <button class="on">赛博网格</button><button>数字幽影</button
+          ><button>原色镜像</button>
+        </div>
+      </div>
+      <div id="paint">
+        <p>捏合食指和拇指落笔，松开停笔 · 也可直接拖动绘制</p>
+        <div class="bar">
+          <input type="color" value="#54ebff" aria-label="画笔颜色" /><input
+            type="range"
+            min="1"
+            max="36"
+            value="6"
+            aria-label="粗细"
+          /><button id="glow" class="on">霓虹</button
+          ><button id="erase">橡皮</button><button id="undo">撤销</button
+          ><button id="redo">重做</button><button id="clear">清空</button
+          ><button id="save">保存</button>
+        </div>
+      </div>
+    </div>
+    <footer>
+      <div class="hint">
+        <span>拖动旋转　 ·　 滚轮缩放　 ·　 双击引爆</span
+        ><span hidden>单指旋转　 ·　 双指缩放　 ·　 双击引爆</span>
+      </div>
+      <nav></nav>
+    </footer>
+    <div id="toast" hidden role="status"></div>
+    <dialog>
+      <button id="close" aria-label="关闭">×</button>
+      <h2>操作指南</h2>
+      <p>开启摄像头后，让手掌完整入镜。画面仅在本机处理，不录像。</p>
+      <p>视觉镜面可切换滤镜。空中绘画时捏合落笔，松开停笔，可保存 PNG。</p>
+      <table>
+        <tr>
+          <td>单掌快速左右挥动</td>
+          <td>切换主题</td>
+        </tr>
+        <tr>
+          <td>单手转动手腕</td>
+          <td>旋转星群</td>
+        </tr>
+        <tr>
+          <td>双手拉开 / 靠近</td>
+          <td>扩张 / 坍缩</td>
+        </tr>
+        <tr>
+          <td>握拳后快速张开</td>
+          <td>粒子爆炸</td>
+        </tr>
+        <tr>
+          <td>双手食指与拇指相接比心</td>
+          <td>变成爱心</td>
+        </tr>
+        <tr>
+          <td>单独伸出食指</td>
+          <td>绘制流光</td>
+        </tr>
+      </table>
+      <p>
+        触屏单指旋转，双指缩放。相机图标保存当前星图。绘画时 Ctrl / ⌘ + Z
+        撤销，加 Shift 重做。
+      </p>
+      <p>
+        鼠标拖动旋转，滚轮缩放，双击引爆。方向键切换主题，空格暂停，H
+        切换爱心，R 重置视角。
+      </p>
+    </dialog>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>
